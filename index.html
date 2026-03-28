@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Thương Châu nhất</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: radial-gradient(circle at bottom, #0a0a1a, #000);
+    transition: background 3s ease;
+}
+
+/* 🌈 nền sau khi hoàn thiện */
+body.active {
+    background: radial-gradient(circle at bottom, #2b1055, #7597de);
+}
+
+/* canvas */
+canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 0;
+}
+
+/* 🎯 giữ ảnh luôn giữa */
+#centerWrap {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+}
+
+/* grid ảnh */
+#imageGrid {
+    display: grid;
+    grid-template-columns: repeat(25, 1fr);
+    width: 420px;
+    height: 420px;
+    transform: scale(0.8);
+}
+
+/* 🧩 tile */
+.tile {
+    background-image: url('1.png');
+    background-size: 420px 420px;
+
+    opacity: 0;
+    transform: scale(1.5);
+    filter: brightness(2) blur(8px);
+
+    transition: 
+        opacity 2s ease,
+        transform 2s ease,
+        filter 2.5s ease;
+}
+
+/* zoom ảnh */
+.show {
+    animation: zoomIn 4s forwards;
+}
+
+@keyframes zoomIn {
+    to { transform: scale(1); }
+}
+
+/* 💖 glow + đung đưa */
+.complete {
+    animation: float 5s ease-in-out infinite;
+    box-shadow: 0 0 50px rgba(255,255,255,0.6),
+                0 0 100px rgba(180,180,255,0.4);
+}
+
+@keyframes float {
+    0%   { transform: scale(1) translateY(0px); }
+    50%  { transform: scale(1) translateY(-12px); }
+    100% { transform: scale(1) translateY(0px); }
+}
+</style>
+</head>
+
+<body>
+
+<audio id="music" src="1.mp3"></audio>
+<canvas id="canvas"></canvas>
+
+<div id="centerWrap">
+    <div id="imageGrid"></div>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+/* ⭐ SAO */
+let stars = [];
+
+for (let i = 0; i < 300; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 2,
+        opacity: Math.random()
+    });
+}
+
+let enhanced = false;
+
+/* 🌌 ANIMATION */
+function animate() {
+    ctx.fillStyle = enhanced 
+        ? "rgba(20,20,60,0.6)" 
+        : "rgba(0,0,20,0.85)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    stars.forEach(s => {
+        s.x += (Math.random() - 0.5) * (enhanced ? 0.8 : 0.3);
+        s.y += (Math.random() - 0.5) * (enhanced ? 0.8 : 0.3);
+
+        s.opacity += (Math.random() - 0.5) * (enhanced ? 0.1 : 0.05);
+        s.opacity = Math.max(0, Math.min(1, s.opacity));
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, enhanced ? s.size * 1.5 : s.size, 0, Math.PI * 2);
+        ctx.fillStyle = enhanced 
+            ? `rgba(255,255,255,${s.opacity})`
+            : `rgba(200,200,255,${s.opacity})`;
+        ctx.fill();
+    });
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+/* 🧩 TẠO ẢNH */
+const grid = document.getElementById("imageGrid");
+
+for (let y = 0; y < 25; y++) {
+    for (let x = 0; x < 25; x++) {
+        let tile = document.createElement("div");
+        tile.className = "tile";
+        tile.style.backgroundPosition =
+            `${-x * 16.8}px ${-y * 16.8}px`;
+        grid.appendChild(tile);
+    }
+}
+
+/* 👆 CLICK */
+let started = false;
+
+document.body.addEventListener("click", () => {
+    if (started) return;
+    started = true;
+
+    document.getElementById("music").play();
+    grid.classList.add("show");
+
+    let tiles = document.querySelectorAll(".tile");
+    let done = 0;
+
+    let centerX = 12;
+    let centerY = 12;
+
+    tiles.forEach((tile, index) => {
+        let x = index % 25;
+        let y = Math.floor(index / 25);
+
+        let dist = Math.sqrt((x - centerX)**2 + (y - centerY)**2);
+        let delay = dist * 80 + Math.random() * 200;
+
+        setTimeout(() => {
+            tile.style.opacity = 1;
+            tile.style.transform = "scale(1)";
+            tile.style.filter = "brightness(1) blur(0)";
+
+            // glow nhẹ lúc xuất hiện
+            tile.style.boxShadow = "0 0 10px rgba(255,255,255,0.5)";
+            setTimeout(() => tile.style.boxShadow = "none", 500);
+
+            done++;
+            if (done === tiles.length) finishEffect();
+
+        }, delay);
+    });
+});
+
+/* 🌟 HOÀN TẤT */
+function finishEffect() {
+    document.body.classList.add("active");
+    grid.classList.add("complete");
+    enhanced = true;
+}
+</script>
+
+</body>
+</html>
